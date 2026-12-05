@@ -1,28 +1,31 @@
-#!/usr/bin/env python3
-"""Entry for make.fun news-image-20261205.
+"""Copy the bundled news infographic into the output directory.
 
-Copies the bundled infographic (entry.png, drawn by draw.py from the verified
-world news of Saturday 5 December 2026) to the output directory.
-Standard library only; no network; deterministic: the same bytes every run.
+The image itself lives next to this script as entry.png. Running the
+script places an exact copy at <output>/entry.png, where <output> is
+taken from MAKEFUN_OUTPUT_DIR (falling back to /output).
 """
-import os
+
+from pathlib import Path
 import shutil
-import sys
 
 
-def main() -> int:
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    if not os.path.isfile(src):
-        print("entry.png missing next to main.py", file=sys.stderr)
-        return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    # Byte-for-byte copy so both harness runs produce identical output.
-    shutil.copyfile(src, dst)
-    return 0
+def output_folder() -> Path:
+    """Resolve the output directory from the environment."""
+    import os
+
+    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+
+
+def main() -> None:
+    here = Path(__file__).resolve().parent
+    source = here / "entry.png"
+    target_dir = output_folder()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / "entry.png"
+    # A plain byte copy keeps the output identical on every run.
+    shutil.copyfile(source, target)
+    print(f"Wrote {target} ({target.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
